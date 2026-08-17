@@ -90,8 +90,11 @@ server default {
         # Termination-Action = RADIUS-Request znamená, že AP má klienta
         # preověriť "za pochodu", nie ho odpojiť — používateľ by nemal nič
         # zaznamenať. Pri Default (0) by ho AP odpojil.
+        # Rozptyl 12–13 h, aby sa preověrenia nezhlukli do jednej vlny:
+        # ľudia sa pripájajú v podobnom čase (otváracie hodiny), takže pevná
+        # hodnota by o 12 h vyvolala nárazovú záťaž na Postgres aj LDAP.
         update reply {
-            Session-Timeout := 43200
+            Session-Timeout := "%{expr: 43200 + %{rand:3600}}"
             Termination-Action := RADIUS-Request
         }
 

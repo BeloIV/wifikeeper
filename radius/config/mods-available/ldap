@@ -14,9 +14,6 @@ ldap {
     update {
         control:Password-With-Header    += 'userPassword'
         control:NT-Password             := 'sambaNTPassword'
-        reply:Tunnel-Type               := 'radiusTunnelType'
-        reply:Tunnel-Medium-Type        := 'radiusTunnelMediumType'
-        reply:Tunnel-Private-Group-Id   := 'radiusTunnelPrivateGroupId'
     }
 
     # Hľadanie používateľov

@@ -11,6 +11,13 @@ server inner-tunnel {
         chap
         mschap
         suffix
+        # Rovnaký vzor ako vo vonkajšom serveri: inner-tunnel sa volá ZNOVA pre
+        # každý krok tunelovanej EAP konverzácie. Bez tejto brány by sa kontroly
+        # (a s nimi dotazy do Postgresu aj LDAP) opakovali pri každom kroku —
+        # namerané 3x na jedno prihlásenie.
+        eap {
+            ok = return
+        }
         # Kontroly bežia tu, kde je známa skutočná identita používateľa.
         # Calling-Station-Id sa sem dostane vďaka copy_request_to_tunnel = yes.
         device_limit_policy
@@ -21,7 +28,6 @@ server inner-tunnel {
             }
             reject
         }
-        eap
         ldap
         pap
         expiration
