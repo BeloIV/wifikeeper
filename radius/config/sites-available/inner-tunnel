@@ -18,9 +18,8 @@ server inner-tunnel {
         eap {
             ok = return
         }
-        # Kontroly bežia tu, kde je známa skutočná identita používateľa.
-        # Calling-Station-Id sa sem dostane vďaka copy_request_to_tunnel = yes.
-        device_limit_policy
+        # Načítanie VLAN (radreply) pre skutočnú identitu používateľa.
+        # Limit zariadení sa NEkontroluje tu, ale až v post-auth — pozri nižšie.
         sql
         if (notfound) {
             update reply {
@@ -45,6 +44,13 @@ server inner-tunnel {
     }
 
     post-auth {
+        # Limit zariadení až tu, po overení hesla. Dôvody:
+        #  - post-auth beží raz na prihlásenie (v authorize sa opakoval)
+        #  - zariadenie sa zaregistruje len tomu, kto sa naozaj prihlásil;
+        #    predtým stačilo poslať cudzie meno a MAC sa zapísala do registra
+        #    bez akéhokoľvek overenia hesla
+        device_limit_policy
+
         Post-Auth-Type REJECT {
             attr_filter.access_reject
         }
