@@ -81,6 +81,20 @@ server default {
     # ── Post-Auth: VLAN + accounting ─────────────────────────────────────────
     post-auth {
         vlan_policy
+
+        # Vynútené preověrenie po 12 hodinách.
+        # Bez toho platí prihlásenie donekonečna — ak sa používateľovi zmaže
+        # alebo zablokuje účet, zmení skupina (VLAN) alebo limit zariadení,
+        # jeho existujúce pripojenie o tom nikdy nevie.
+        #
+        # Termination-Action = RADIUS-Request znamená, že AP má klienta
+        # preověriť "za pochodu", nie ho odpojiť — používateľ by nemal nič
+        # zaznamenať. Pri Default (0) by ho AP odpojil.
+        update reply {
+            Session-Timeout := 43200
+            Termination-Action := RADIUS-Request
+        }
+
         sql
 
         Post-Auth-Type REJECT {
