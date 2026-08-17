@@ -11,6 +11,16 @@ server inner-tunnel {
         chap
         mschap
         suffix
+        # Kontroly bežia tu, kde je známa skutočná identita používateľa.
+        # Calling-Station-Id sa sem dostane vďaka copy_request_to_tunnel = yes.
+        device_limit_policy
+        sql
+        if (notfound) {
+            update reply {
+                Reply-Message := "Pristup odmietnuty: pouzivatel nema povoleny pristup"
+            }
+            reject
+        }
         eap
         ldap
         pap

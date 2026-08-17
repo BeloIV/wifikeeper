@@ -27,6 +27,14 @@ server default {
         mschap
         digest
         suffix
+        # EAP (PEAP) musí byť PRED kontrolami identity: vonkajšia identita je pri
+        # zapnutej ochrane súkromia zámerne falošná ("anonymous"), takže sa nedá
+        # kontrolovať. Skutočné meno je známe až vnútri tunela — kontroly limitu
+        # zariadení aj oprávnení preto bežia v inner-tunnel.
+        eap {
+            ok = return
+        }
+        # Nasledujúce platí len pre non-EAP požiadavky (napr. radtest/PAP).
         device_limit_policy
         sql
         if (notfound) {
@@ -34,9 +42,6 @@ server default {
                 Reply-Message := "Pristup odmietnuty: pouzivatel nema povoleny pristup"
             }
             reject
-        }
-        eap {
-            ok = return
         }
         ldap
         if (ok || updated) {
