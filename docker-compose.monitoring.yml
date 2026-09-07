@@ -62,6 +62,23 @@ services:
       - ./monitoring/container-stats/radius-stats.sh:/radius-stats.sh:ro
     entrypoint: ["/bin/sh", "/radius-stats.sh"]
 
+  # Stav TLS certifikátu, ktorý FreeRADIUS a nginx reálne posielajú klientom.
+  # Číta priamo ./certs/server.crt (nie stav certbota) — expirovaný cert tam
+  # 30. 6. 2026 zhodil WiFi a obnova zlyhávala sedem týždňov nepovšimnute.
+  # /etc/letsencrypt je pripojený len na čítanie kvôli porovnaniu, či sa
+  # obnovený certifikát naozaj dostal až k službám.
+  cert-stats:
+    image: alpine:3.20
+    restart: unless-stopped
+    volumes:
+      - container-stats-textfile:/textfile
+      - ./monitoring/container-stats/cert-stats.sh:/cert-stats.sh:ro
+      - ./certs:/certs:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+    environment:
+      DOMAIN: ${DOMAIN}
+    entrypoint: ["/bin/sh", "/cert-stats.sh"]
+
   prometheus:
     image: prom/prometheus:v2.54.1
     restart: unless-stopped
