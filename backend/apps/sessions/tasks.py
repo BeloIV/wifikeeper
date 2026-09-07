@@ -36,14 +36,19 @@ def _get_connected_macs_via_ssh(nas_ip: str) -> set | None:
             "  [ \"$ssid\" = 'Oratko' ] && echo $i; "
             "done"
         )
-        oratko_ifaces = out.read().decode().split()
+        oratko_ifaces = out.read().decode('utf-8', errors='replace').split()
 
         macs = set()
         for iface in oratko_ifaces:
             _, out, _ = ssh.exec_command(
                 f'hostapd_cli -p /var/run/hostapd -i {iface} all_sta 2>/dev/null'
             )
-            for line in out.read().decode().splitlines():
+            # errors='replace' je tu podstatné, nie kozmetika: all_sta vracia aj názvy
+            # zariadení, ktoré nemusia byť platné UTF-8 (videné na AP 192.168.1.10).
+            # Holé .decode() na tom padalo, výnimka nižšie sa odchytila, funkcia vrátila
+            # None a celý AP sa preskočil — jeho sessions potom viseli otvorené.
+            # MAC riadok je čistých 17 ASCII znakov, takže ho náhrada nikdy nezasiahne.
+            for line in out.read().decode('utf-8', errors='replace').splitlines():
                 line = line.strip()
                 # Každá stanica začína riadkom s MAC adresou xx:xx:xx:xx:xx:xx
                 if len(line) == 17 and line.count(':') == 5:
