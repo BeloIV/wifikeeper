@@ -88,6 +88,28 @@ def _is_disabled(entry) -> bool:
     return 'D' in flags
 
 
+def get_all_user_groups(conn=None) -> dict[str, str]:
+    """Vráti mapovanie DN používateľa (lowercase) -> názov skupiny, jedným prechodom
+    cez všetky skupiny (G hľadaní) namiesto hľadania skupiny zvlášť pre každého
+    používateľa (predtým N×G hľadaní pri výpise všetkých používateľov)."""
+    close = conn is None
+    if conn is None:
+        conn = _conn()
+    mapping = {}
+    for group in get_groups():
+        conn.search(
+            f'ou=groups,{settings.LDAP_BASE_DN}',
+            f'(cn={escape_filter_chars(group)})',
+            attributes=['member'],
+        )
+        if conn.entries:
+            for member_dn in conn.entries[0].member.values:
+                mapping[str(member_dn).lower()] = group
+    if close:
+        conn.unbind()
+    return mapping
+
+
 def list_users() -> list[dict]:
     conn = _conn()
     conn.search(
@@ -95,8 +117,12 @@ def list_users() -> list[dict]:
         '(objectClass=inetOrgPerson)',
         attributes=['uid', 'cn', 'givenName', 'sn', 'mail', 'sambaAcctFlags'],
     )
+    entries = list(conn.entries)
+    group_map = get_all_user_groups(conn=conn)
+    conn.unbind()
+
     users = []
-    for entry in conn.entries:
+    for entry in entries:
         uid = str(entry.uid) if entry.uid else ''
         if uid == 'dummy':
             continue
@@ -107,9 +133,8 @@ def list_users() -> list[dict]:
             'last_name': str(entry.sn) if entry.sn else '',
             'email': str(entry.mail) if entry.mail else '',
             'disabled': _is_disabled(entry),
-            'group': get_user_group(uid),
+            'group': group_map.get(_user_dn(uid).lower()),
         })
-    conn.unbind()
     return users
 
 
