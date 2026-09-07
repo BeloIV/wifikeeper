@@ -2,8 +2,20 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
+import { Trash2 } from 'lucide-react'
 import { api, type User, type AuditLog, ROLE_LABELS } from '@/lib/api'
 import { formatDate } from '@/lib/utils'
+import { Card } from '@/components/ui/Card'
+import { Badge } from '@/components/ui/Badge'
+import { Button } from '@/components/ui/Button'
+import { Field } from '@/components/ui/Field'
+import { Modal } from '@/components/ui/Modal'
+
+const ROLE_BADGE: Record<User['role'], 'primary' | 'accent' | 'muted'> = {
+  superadmin: 'primary',
+  admin: 'accent',
+  readonly: 'muted',
+}
 
 export default function AdminsPage() {
   const router = useRouter()
@@ -74,14 +86,14 @@ export default function AdminsPage() {
 
   return (
     <div className="space-y-4 max-w-4xl">
-      <h1 className="text-xl font-bold text-gray-900">Správa adminov</h1>
+      <h1 className="text-xl font-bold text-foreground">Správa adminov</h1>
 
       {/* Taby */}
-      <div className="flex gap-1 bg-gray-100 rounded-lg p-1 w-fit">
+      <div className="flex gap-1 bg-secondary rounded-lg p-1 w-fit">
         <button
           onClick={() => setTab('admins')}
           className={`px-4 py-1.5 text-sm rounded-md font-medium transition-colors ${
-            tab === 'admins' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500'
+            tab === 'admins' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground'
           }`}
         >
           Admini
@@ -89,7 +101,7 @@ export default function AdminsPage() {
         <button
           onClick={() => setTab('audit')}
           className={`px-4 py-1.5 text-sm rounded-md font-medium transition-colors ${
-            tab === 'audit' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500'
+            tab === 'audit' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground'
           }`}
         >
           Audit log
@@ -99,137 +111,109 @@ export default function AdminsPage() {
       {tab === 'admins' ? (
         <>
           <div className="flex justify-end">
-            <button
-              onClick={() => setShowCreate(true)}
-              className="bg-blue-600 text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-blue-700"
-            >
-              + Nový admin
-            </button>
+            <Button onClick={() => setShowCreate(true)}>+ Nový admin</Button>
           </div>
 
-          <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
+          <Card>
             {loading ? (
-              <div className="p-8 text-center text-gray-400 text-sm">Načítavam...</div>
+              <div className="p-8 text-center text-muted-foreground text-sm">Načítavam...</div>
             ) : (
-              <div className="divide-y divide-gray-50">
+              <div className="divide-y divide-border">
                 {admins.map((admin) => (
                   <div key={admin.id} className="px-4 py-3 flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-sm font-medium text-gray-600 flex-shrink-0">
+                    <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-sm font-medium text-secondary-foreground flex-shrink-0">
                       {(admin.first_name?.[0] || admin.username[0]).toUpperCase()}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="font-medium text-sm text-gray-900">{admin.username}</span>
-                        <span className={`text-xs px-1.5 py-0.5 rounded ${
-                          admin.role === 'superadmin' ? 'bg-purple-100 text-purple-700' :
-                          admin.role === 'admin' ? 'bg-blue-100 text-blue-700' :
-                          'bg-gray-100 text-gray-600'
-                        }`}>
-                          {ROLE_LABELS[admin.role]}
-                        </span>
+                        <span className="font-medium text-sm text-foreground">{admin.username}</span>
+                        <Badge variant={ROLE_BADGE[admin.role]}>{ROLE_LABELS[admin.role]}</Badge>
                       </div>
-                      <div className="text-xs text-gray-400">
+                      <div className="text-xs text-muted-foreground">
                         {admin.email && `${admin.email} · `}
                         Posledné prihlásenie: {formatDate(admin.last_login ?? null)}
                       </div>
                     </div>
                     <button
                       onClick={() => deleteAdmin(admin.id, admin.username)}
-                      className="text-xs px-2 py-1.5 rounded-lg text-red-400 hover:bg-red-50 flex-shrink-0"
+                      className="btn-icon text-destructive/70 hover:bg-destructive/10 hover:text-destructive flex-shrink-0"
+                      aria-label="Zmazať admina"
                     >
-                      🗑
+                      <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
                 ))}
               </div>
             )}
-          </div>
+          </Card>
         </>
       ) : (
-        <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
-          <div className="divide-y divide-gray-50">
+        <Card>
+          <div className="divide-y divide-border">
             {auditLogs.length === 0 ? (
-              <div className="p-8 text-center text-gray-400 text-sm">Žiadne záznamy</div>
+              <div className="p-8 text-center text-muted-foreground text-sm">Žiadne záznamy</div>
             ) : auditLogs.map((log) => (
               <div key={log.id} className="px-4 py-2.5 flex items-start gap-3 text-sm">
-                <span className="text-xs text-gray-300 flex-shrink-0 pt-0.5 w-32 text-right">
+                <span className="text-xs text-muted-foreground/70 flex-shrink-0 pt-0.5 w-32 text-right">
                   {formatDate(log.timestamp)}
                 </span>
                 <div className="flex-1 min-w-0">
-                  <span className="font-medium text-gray-700">{log.admin_user}</span>
-                  <span className="text-gray-400 mx-1.5">·</span>
-                  <span className="text-gray-600">{log.action}</span>
+                  <span className="font-medium text-secondary-foreground">{log.admin_user}</span>
+                  <span className="text-muted-foreground mx-1.5">·</span>
+                  <span className="text-muted-foreground">{log.action}</span>
                   {log.target && (
                     <>
-                      <span className="text-gray-400 mx-1.5">→</span>
-                      <span className="text-gray-500 font-mono text-xs">{log.target}</span>
+                      <span className="text-muted-foreground mx-1.5">→</span>
+                      <span className="text-muted-foreground font-mono text-xs">{log.target}</span>
                     </>
                   )}
                 </div>
               </div>
             ))}
           </div>
-        </div>
+        </Card>
       )}
 
       {/* Modal – pozvánka admina */}
       {showCreate && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/30">
-          <div className="bg-white rounded-2xl w-full max-w-md shadow-xl">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-              <h3 className="font-semibold text-gray-900">Pozvať admina</h3>
-              <button onClick={closeCreate} className="text-gray-400 hover:text-gray-600 p-1">✕</button>
+        <Modal title="Pozvať admina" onClose={closeCreate}>
+          {inviteSent ? (
+            <div className="space-y-3">
+              <div className="text-sm text-success bg-success/10 border border-success/20 px-4 py-3 rounded-xl">
+                Pozvánka bola odoslaná na <strong>{form.email}</strong>. Odkaz je platný 7 dní.
+              </div>
+              <Button className="w-full" onClick={closeCreate}>Zavrieť</Button>
             </div>
-            <div className="p-5 space-y-3">
-              {inviteSent ? (
-                <>
-                  <div className="text-sm text-green-700 bg-green-50 border border-green-200 px-4 py-3 rounded-xl">
-                    Pozvánka bola odoslaná na <strong>{form.email}</strong>. Odkaz je platný 7 dní.
-                  </div>
-                  <button onClick={closeCreate} className="w-full bg-blue-600 text-white text-sm py-2.5 rounded-lg hover:bg-blue-700">
-                    Zavrieť
-                  </button>
-                </>
-              ) : (
-                <>
-                  {error && <div className="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-lg">{error}</div>}
-                  <div>
-                    <label className="block text-xs font-medium text-gray-600 mb-1">Email pozvaného</label>
-                    <input
-                      type="email"
-                      value={form.email}
-                      onChange={(e) => setForm({ ...form, email: e.target.value })}
-                      className="input"
-                      placeholder="admin@priklad.sk"
-                      autoFocus
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-gray-600 mb-1">Rola</label>
-                    <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as User['role'] })} className="input">
-                      {Object.entries(ROLE_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                    </select>
-                  </div>
-                  <p className="text-xs text-gray-400">
-                    Pozvaný dostane email s odkazom na registráciu (platný 7 dní). Účet si vytvorí sám.
-                  </p>
-                  <div className="flex gap-2 pt-2">
-                    <button
-                      onClick={sendInvitation}
-                      disabled={saving || !form.email}
-                      className="flex-1 bg-blue-600 text-white text-sm py-2.5 rounded-lg hover:bg-blue-700 disabled:opacity-50"
-                    >
-                      {saving ? 'Odosielam...' : 'Odoslať pozvánku'}
-                    </button>
-                    <button onClick={closeCreate} className="px-4 py-2.5 text-sm text-gray-600 hover:bg-gray-100 rounded-lg">
-                      Zrušiť
-                    </button>
-                  </div>
-                </>
-              )}
+          ) : (
+            <div className="space-y-3">
+              {error && <div className="text-sm text-destructive bg-destructive/10 px-3 py-2 rounded-lg">{error}</div>}
+              <Field label="Email pozvaného">
+                <input
+                  type="email"
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                  className="input"
+                  placeholder="admin@priklad.sk"
+                  autoFocus
+                />
+              </Field>
+              <Field label="Rola">
+                <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as User['role'] })} className="input">
+                  {Object.entries(ROLE_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                </select>
+              </Field>
+              <p className="text-xs text-muted-foreground">
+                Pozvaný dostane email s odkazom na registráciu (platný 7 dní). Účet si vytvorí sám.
+              </p>
+              <div className="flex gap-2 pt-2">
+                <Button className="flex-1" onClick={sendInvitation} disabled={saving || !form.email} loading={saving} loadingText="Odosielam...">
+                  Odoslať pozvánku
+                </Button>
+                <Button variant="secondary" onClick={closeCreate}>Zrušiť</Button>
+              </div>
             </div>
-          </div>
-        </div>
+          )}
+        </Modal>
       )}
     </div>
   )

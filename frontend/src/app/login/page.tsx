@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import { login } from '@/lib/api'
+import { Field } from '@/components/ui/Field'
+import { Button } from '@/components/ui/Button'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -27,7 +29,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
+    <div className="min-h-screen flex items-center justify-center bg-background px-4">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
           <Image
@@ -38,54 +40,44 @@ export default function LoginPage() {
             className="rounded-2xl mx-auto mb-4"
             priority
           />
-          <h1 className="text-2xl font-bold text-gray-900">WiFi Manager</h1>
-          <p className="text-sm text-gray-500 mt-1">Saleziánske oratórium</p>
+          <h1 className="text-2xl font-bold text-foreground">WiFi Manager</h1>
+          <p className="text-sm text-muted-foreground mt-1">Saleziánske oratórium</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="bg-card rounded-2xl shadow-sm border border-border p-6 space-y-4">
           {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-lg">
+            <div className="bg-destructive/10 border border-destructive/20 text-destructive text-sm px-4 py-3 rounded-lg">
               {error}
             </div>
           )}
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">
-              Email
-            </label>
+          <Field label="Email">
             <input
               type="text"
               autoComplete="email"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="input"
               placeholder="admin@priklad.sk"
               required
             />
-          </div>
+          </Field>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">
-              Heslo
-            </label>
+          <Field label="Heslo">
             <input
               type="password"
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="input"
               placeholder="••••••••"
               required
             />
-          </div>
+          </Field>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-medium py-2.5 px-4 rounded-lg text-sm transition-colors"
-          >
-            {loading ? 'Prihlasujem...' : 'Prihlásiť sa'}
-          </button>
+          <Button type="submit" className="w-full" loading={loading} loadingText="Prihlasujem...">
+            Prihlásiť sa
+          </Button>
         </form>
       </div>
     </div>

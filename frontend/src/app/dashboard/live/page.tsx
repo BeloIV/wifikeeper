@@ -1,8 +1,12 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import { RefreshCw } from 'lucide-react'
 import { api, type RadiusSession } from '@/lib/api'
 import { formatRelative, formatDuration } from '@/lib/utils'
+import { Card } from '@/components/ui/Card'
+import { Badge } from '@/components/ui/Badge'
+import { Button } from '@/components/ui/Button'
 
 const REFRESH_INTERVAL = 15
 
@@ -50,29 +54,25 @@ export default function LivePage() {
     <div className="space-y-4 max-w-5xl">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">Live pripojenia</h1>
-          <p className="text-sm text-gray-400 mt-0.5">
+          <h1 className="text-xl font-bold text-foreground">Live pripojenia</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">
             {loading
               ? 'Načítavam...'
               : `${sessions.length} aktívnych · `}
             {!loading && (
-              <span className={countdown <= 5 ? 'text-blue-500' : ''}>
+              <span className={countdown <= 5 ? 'text-primary' : ''}>
                 obnova za {countdown}s
               </span>
             )}
           </p>
         </div>
-        <button
-          onClick={load}
-          className="text-sm text-gray-500 hover:text-gray-700 px-3 py-2 rounded-lg hover:bg-gray-100"
-          style={{ minHeight: 44 }}
-        >
-          🔄 Obnoviť
-        </button>
+        <Button variant="ghost" size="sm" onClick={load}>
+          <RefreshCw className="w-4 h-4" /> Obnoviť
+        </Button>
       </div>
 
       {loading ? (
-        <div className="bg-white rounded-xl border border-gray-100 overflow-hidden divide-y divide-gray-50">
+        <Card className="divide-y divide-border">
           {[...Array(3)].map((_, i) => (
             <div key={i} className="px-4 py-3 flex items-start gap-3">
               <div className="skeleton w-2 h-2 rounded-full mt-2 flex-shrink-0" />
@@ -83,26 +83,26 @@ export default function LivePage() {
               </div>
             </div>
           ))}
-        </div>
+        </Card>
       ) : sessions.length === 0 ? (
-        <div className="bg-white rounded-xl border border-gray-100 p-8 text-center text-gray-400 text-sm">
+        <Card className="p-8 text-center text-muted-foreground text-sm">
           Žiadne aktívne pripojenia
-        </div>
+        </Card>
       ) : (
-        <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
-          <div className="divide-y divide-gray-50">
+        <Card>
+          <div className="divide-y divide-border">
             {sessions.map((s) => (
               <div key={s.id} className="px-4 py-3">
                 <div className="flex items-start gap-3">
-                  <div className="w-2 h-2 rounded-full bg-green-400 mt-2 flex-shrink-0 animate-pulse" />
+                  <div className="w-2 h-2 rounded-full bg-success mt-2 flex-shrink-0 animate-pulse" />
                   <div className="flex-1 min-w-0">
                     {/* Row 1: username + SSID */}
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-medium text-sm text-gray-900">{s.username}</span>
-                      <span className="text-xs bg-blue-50 text-blue-600 px-1.5 py-0.5 rounded flex-shrink-0">{s.ssid || 'Oratko'}</span>
+                      <span className="font-medium text-sm text-foreground">{s.username}</span>
+                      <Badge variant="accent">{s.ssid || 'Oratko'}</Badge>
                     </div>
                     {/* Row 2: IP · AP · MAC */}
-                    <div className="mt-1 text-xs text-gray-400 flex flex-wrap gap-x-3 gap-y-0.5">
+                    <div className="mt-1 text-xs text-muted-foreground flex flex-wrap gap-x-3 gap-y-0.5">
                       <span className="truncate max-w-[120px]">IP: {s.framed_ip_address || '–'}</span>
                       <span className="truncate max-w-[140px]" title={s.nas_ip_address}>
                         AP: {s.ap_name || s.nas_identifier || s.ap_mac || '–'}
@@ -114,7 +114,7 @@ export default function LivePage() {
                       </span>
                     </div>
                     {/* Row 3: time info + data */}
-                    <div className="mt-0.5 text-xs text-gray-400 flex flex-wrap gap-x-3 gap-y-0.5">
+                    <div className="mt-0.5 text-xs text-muted-foreground flex flex-wrap gap-x-3 gap-y-0.5">
                       <span>Pripojený: {s.acct_start_time ? formatRelative(s.acct_start_time) : '–'}</span>
                       <span>Trvanie: {formatDuration(s.acct_session_time)}</span>
                       <span>{s.download_mb}↓ / {s.upload_mb}↑ MB</span>
@@ -122,23 +122,25 @@ export default function LivePage() {
                   </div>
                   {disconnectConfirm === s.acct_session_id ? (
                     <div className="flex items-center gap-1 flex-shrink-0">
-                      <button onClick={() => disconnect(s.acct_session_id)} className="text-xs px-2 py-1 bg-red-600 text-white rounded-lg hover:bg-red-700">Áno</button>
-                      <button onClick={() => setDisconnectConfirm(null)} className="text-xs px-2 py-1 bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200">Nie</button>
+                      <Button size="sm" variant="destructive" onClick={() => disconnect(s.acct_session_id)}>Áno</Button>
+                      <Button size="sm" variant="secondary" onClick={() => setDisconnectConfirm(null)}>Nie</Button>
                     </div>
                   ) : (
-                    <button
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      className="bg-destructive/10 text-destructive hover:bg-destructive/20"
                       onClick={() => setDisconnectConfirm(s.acct_session_id)}
                       disabled={disconnecting === s.acct_session_id}
-                      className="flex-shrink-0 text-xs px-3 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg disabled:opacity-50 transition-colors"
                     >
                       {disconnecting === s.acct_session_id ? '...' : 'Odpojiť'}
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>
             ))}
           </div>
-        </div>
+        </Card>
       )}
     </div>
   )

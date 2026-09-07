@@ -4,13 +4,17 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { api, type TempKey, type GroupInfo } from '@/lib/api'
 import { formatDate, formatRelative } from '@/lib/utils'
 import { VlanInfoButton } from '@/components/VlanInfoButton'
+import { Card } from '@/components/ui/Card'
+import { Badge } from '@/components/ui/Badge'
+import { Button } from '@/components/ui/Button'
+import { Field } from '@/components/ui/Field'
+import { Modal } from '@/components/ui/Modal'
 
 export default function KeysPage() {
   const [keys, setKeys] = useState<TempKey[]>([])
   const [loading, setLoading] = useState(true)
   const [showCreate, setShowCreate] = useState(false)
   const [newKey, setNewKey] = useState<TempKey | null>(null)
-  const [qr, setQr] = useState<{ qr_code: string; username: string } | null>(null)
   const [groups, setGroups] = useState<GroupInfo[]>([])
   const [form, setForm] = useState({
     label: '',
@@ -137,24 +141,24 @@ export default function KeysPage() {
     }
   }
 
-  async function showQR(id: string) {
-    const data = await api.get<{ qr_code: string; username: string }>(`/keys/${id}/qr/`)
-    setQr(data)
+  function keyTypeBadge(key: TempKey) {
+    return key.key_type === 'one_time'
+      ? `${key.used ? 1 : 0}/1×`
+      : key.key_type === 'multi_use'
+        ? `${key.use_count}/${key.max_uses}×`
+        : key.valid_hours
+          ? `${key.valid_hours}h`
+          : `do ${formatDate(key.expires_at)}`
   }
 
   return (
     <div className="space-y-4 max-w-4xl">
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <h1 className="text-xl font-bold text-gray-900">Dočasné kľúče</h1>
-        <button
-          onClick={() => setShowCreate(true)}
-          className="bg-blue-600 text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-blue-700"
-        >
-          + Nový kľúč
-        </button>
+        <h1 className="text-xl font-bold text-foreground">Dočasné kľúče</h1>
+        <Button onClick={() => setShowCreate(true)}>+ Nový kľúč</Button>
       </div>
 
-      <label className="flex items-center gap-2 text-sm text-gray-600">
+      <label className="flex items-center gap-2 text-sm text-muted-foreground">
         <input
           type="checkbox"
           checked={activeOnly}
@@ -164,62 +168,52 @@ export default function KeysPage() {
         Len aktívne kľúče
       </label>
 
-      <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
+      <Card>
         {loading ? (
-          <div className="p-8 text-center text-gray-400 text-sm">Načítavam...</div>
+          <div className="p-8 text-center text-muted-foreground text-sm">Načítavam...</div>
         ) : keys.length === 0 ? (
-          <div className="p-8 text-center text-gray-400 text-sm">Žiadne kľúče</div>
+          <div className="p-8 text-center text-muted-foreground text-sm">Žiadne kľúče</div>
         ) : (
-          <div className="divide-y divide-gray-50">
+          <div className="divide-y divide-border">
             {keys.map((key) => (
               <button
                 key={key.id}
                 onClick={() => openKeyDetail(key.id)}
-                className="w-full px-4 py-3 text-left hover:bg-gray-50 transition-colors"
+                className="w-full px-4 py-3 text-left hover:bg-muted transition-colors"
               >
                 <div className="flex items-start gap-3">
                   <div className={`w-2 h-2 rounded-full mt-2 flex-shrink-0 ${
-                    key.is_active ? 'bg-green-400' : key.used ? 'bg-gray-300' : 'bg-red-400'
+                    key.is_active ? 'bg-success' : key.used ? 'bg-muted-foreground/30' : 'bg-destructive'
                   }`} />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-medium text-sm text-gray-900">{key.ldap_username}</span>
-                      <span className={`text-xs px-1.5 py-0.5 rounded ${
-                        key.key_type === 'multi_use' || key.key_type === 'one_time'
-                          ? 'bg-orange-100 text-orange-700'
-                          : 'bg-blue-100 text-blue-700'
-                      }`}>
-                        {key.key_type === 'one_time'
-                          ? `${key.used ? 1 : 0}/1×`
-                          : key.key_type === 'multi_use'
-                            ? `${key.use_count}/${key.max_uses}×`
-                            : key.valid_hours
-                              ? `${key.valid_hours}h`
-                              : `do ${formatDate(key.expires_at)}`}
-                      </span>
-                      {key.used && <span className="text-xs bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded">vyčerpaný</span>}
-                      {key.is_expired && !key.used && <span className="text-xs bg-red-100 text-red-600 px-1.5 py-0.5 rounded">expirovaný</span>}
+                      <span className="font-medium text-sm text-foreground">{key.ldap_username}</span>
+                      <Badge variant={key.key_type === 'multi_use' || key.key_type === 'one_time' ? 'warning' : 'primary'}>
+                        {keyTypeBadge(key)}
+                      </Badge>
+                      {key.used && <Badge variant="muted">vyčerpaný</Badge>}
+                      {key.is_expired && !key.used && <Badge variant="destructive">expirovaný</Badge>}
                     </div>
-                    <div className="text-xs text-gray-400 mt-0.5">
+                    <div className="text-xs text-muted-foreground mt-0.5">
                       {key.label && `${key.label} · `}
                       Vytvorený {formatRelative(key.created_at)}
                       {key.expires_at && ` · Expiruje ${formatDate(key.expires_at)}`}
                       {key.email_sent_to && ` · Email: ${key.email_sent_to}`}
                     </div>
                   </div>
-                  <span className="text-gray-300 text-sm flex-shrink-0">›</span>
+                  <span className="text-muted-foreground/50 text-sm flex-shrink-0">›</span>
                 </div>
               </button>
             ))}
           </div>
         )}
-      </div>
+      </Card>
 
       {/* Modal – vytvorenie */}
       {showCreate && (
         <Modal title="Nový dočasný kľúč" onClose={() => { setShowCreate(false); setError('') }}>
           <div className="space-y-3">
-            {error && <div className="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-lg">{error}</div>}
+            {error && <div className="text-sm text-destructive bg-destructive/10 px-3 py-2 rounded-lg">{error}</div>}
             <Field label="Popis / meno hosťa">
               <input
                 value={form.label}
@@ -228,7 +222,7 @@ export default function KeysPage() {
                 placeholder="napr. Ján Novák – návšteva 22.3."
               />
             </Field>
-            <Field label={<>Skupina / VLAN <VlanInfoButton /></>}>
+            <Field label={<span className="flex items-center gap-1.5">Skupina / VLAN <VlanInfoButton /></span>}>
               <select
                 value={form.group}
                 onChange={(e) => setForm({ ...form, group: e.target.value })}
@@ -244,7 +238,7 @@ export default function KeysPage() {
             <Field label="Typ kľúča">
               <div className="grid grid-cols-2 gap-2">
                 <label className={`flex items-center gap-2 p-3 rounded-lg border cursor-pointer ${
-                  form.key_type === 'multi_use' ? 'border-orange-500 bg-orange-50' : 'border-gray-200'
+                  form.key_type === 'multi_use' ? 'border-warning bg-warning/10' : 'border-border'
                 }`}>
                   <input
                     type="radio"
@@ -255,11 +249,11 @@ export default function KeysPage() {
                   />
                   <div>
                     <div className="text-sm font-medium">N-násobný</div>
-                    <div className="text-xs text-gray-400">1× = jednorazový</div>
+                    <div className="text-xs text-muted-foreground">1× = jednorazový</div>
                   </div>
                 </label>
                 <label className={`flex items-center gap-2 p-3 rounded-lg border cursor-pointer ${
-                  form.key_type === 'timed' ? 'border-blue-500 bg-blue-50' : 'border-gray-200'
+                  form.key_type === 'timed' ? 'border-primary bg-accent' : 'border-border'
                 }`}>
                   <input
                     type="radio"
@@ -270,7 +264,7 @@ export default function KeysPage() {
                   />
                   <div>
                     <div className="text-sm font-medium">Časový</div>
-                    <div className="text-xs text-gray-400">platný N hodín</div>
+                    <div className="text-xs text-muted-foreground">platný N hodín</div>
                   </div>
                 </label>
               </div>
@@ -280,7 +274,7 @@ export default function KeysPage() {
                 <Field label="Spôsob expirácie">
                   <div className="grid grid-cols-2 gap-2">
                     <label className={`flex items-center gap-2 p-2.5 rounded-lg border cursor-pointer ${
-                      form.expiry_mode === 'hours' ? 'border-blue-500 bg-blue-50' : 'border-gray-200'
+                      form.expiry_mode === 'hours' ? 'border-primary bg-accent' : 'border-border'
                     }`}>
                       <input
                         type="radio"
@@ -290,11 +284,11 @@ export default function KeysPage() {
                       />
                       <div>
                         <div className="text-xs font-medium">Za N hodín</div>
-                        <div className="text-xs text-gray-400">relatívne</div>
+                        <div className="text-xs text-muted-foreground">relatívne</div>
                       </div>
                     </label>
                     <label className={`flex items-center gap-2 p-2.5 rounded-lg border cursor-pointer ${
-                      form.expiry_mode === 'datetime' ? 'border-blue-500 bg-blue-50' : 'border-gray-200'
+                      form.expiry_mode === 'datetime' ? 'border-primary bg-accent' : 'border-border'
                     }`}>
                       <input
                         type="radio"
@@ -304,7 +298,7 @@ export default function KeysPage() {
                       />
                       <div>
                         <div className="text-xs font-medium">Dátum a čas</div>
-                        <div className="text-xs text-gray-400">absolútne</div>
+                        <div className="text-xs text-muted-foreground">absolútne</div>
                       </div>
                     </label>
                   </div>
@@ -314,14 +308,14 @@ export default function KeysPage() {
                     <div className="space-y-3 pt-1">
                       {/* Hodnota + toggle prepínač */}
                       <div className="flex items-center justify-between">
-                        <span className="text-3xl font-bold text-gray-900 tabular-nums">
+                        <span className="text-3xl font-bold text-foreground tabular-nums">
                           {form.duration_value}
-                          <span className="text-base font-normal text-gray-400 ml-1.5">
+                          <span className="text-base font-normal text-muted-foreground ml-1.5">
                             {form.duration_unit === 'min' ? 'minút' : 'hodín'}
                           </span>
                         </span>
                         <div className="flex items-center gap-2 select-none">
-                          <span className={`text-sm ${form.duration_unit === 'min' ? 'text-blue-600 font-semibold' : 'text-gray-400'}`}>min</span>
+                          <span className={`text-sm ${form.duration_unit === 'min' ? 'text-primary font-semibold' : 'text-muted-foreground'}`}>min</span>
                           <button
                             type="button"
                             onClick={() => {
@@ -331,13 +325,13 @@ export default function KeysPage() {
                                 : Math.max(1, Math.round(form.duration_value / 60))
                               setForm({ ...form, duration_unit: newUnit, duration_value: newValue })
                             }}
-                            className="relative w-12 h-6 rounded-full bg-gray-200 focus:outline-none overflow-hidden"
+                            className="relative w-12 h-6 rounded-full bg-secondary focus:outline-none overflow-hidden"
                           >
-                            <span className={`absolute top-0.5 left-0 w-5 h-5 rounded-full shadow transition-transform ${
-                              form.duration_unit === 'min' ? 'translate-x-0.5 bg-blue-500' : 'translate-x-6 bg-blue-500'
+                            <span className={`absolute top-0.5 left-0 w-5 h-5 rounded-full shadow transition-transform bg-primary ${
+                              form.duration_unit === 'min' ? 'translate-x-0.5' : 'translate-x-6'
                             }`} />
                           </button>
-                          <span className={`text-sm ${form.duration_unit === 'h' ? 'text-blue-600 font-semibold' : 'text-gray-400'}`}>hod</span>
+                          <span className={`text-sm ${form.duration_unit === 'h' ? 'text-primary font-semibold' : 'text-muted-foreground'}`}>hod</span>
                         </div>
                       </div>
                       {/* Slider */}
@@ -348,15 +342,15 @@ export default function KeysPage() {
                         step={form.duration_unit === 'min' ? 5 : 1}
                         value={form.duration_value}
                         onChange={(e) => setForm({ ...form, duration_value: parseInt(e.target.value) })}
-                        className="w-full accent-blue-500 cursor-pointer"
+                        className="w-full accent-primary cursor-pointer"
                       />
-                      <div className="flex justify-between text-xs text-gray-400">
+                      <div className="flex justify-between text-xs text-muted-foreground">
                         <span>{form.duration_unit === 'min' ? '5 min' : '1 hod'}</span>
                         <span>{form.duration_unit === 'min' ? '4 hod' : '48 hod'}</span>
                       </div>
                     </div>
                     {form.duration_unit === 'h' && form.duration_value > 24 && (
-                      <p className="text-xs text-amber-600 mt-1">Pre dlhšie ako 24h použi možnosť „Dátum a čas".</p>
+                      <p className="text-xs text-warning-foreground mt-1">Pre dlhšie ako 24h použi možnosť „Dátum a čas".</p>
                     )}
                   </Field>
                 ) : (
@@ -380,10 +374,10 @@ export default function KeysPage() {
                       const dt = new Date(`${form.expires_date}T${form.expires_time}:00`)
                       const diffMs = dt.getTime() - Date.now()
                       if (isNaN(dt.getTime())) return (
-                        <p className="text-xs text-red-500 mt-1">Neplatný formát času.</p>
+                        <p className="text-xs text-destructive mt-1">Neplatný formát času.</p>
                       )
                       if (diffMs <= 0) return (
-                        <p className="text-xs text-red-500 mt-1">Čas je v minulosti.</p>
+                        <p className="text-xs text-destructive mt-1">Čas je v minulosti.</p>
                       )
                       const diffMin = Math.round(diffMs / 60000)
                       const label = diffMin < 60
@@ -392,7 +386,7 @@ export default function KeysPage() {
                           ? `za ${Math.round(diffMin / 60)} hod`
                           : `za ${Math.round(diffMin / 1440)} dní`
                       return (
-                        <p className="text-xs text-gray-400 mt-1">Expiruje {label} · {formatDate(dt.toISOString())}</p>
+                        <p className="text-xs text-muted-foreground mt-1">Expiruje {label} · {formatDate(dt.toISOString())}</p>
                       )
                     })()}
                   </Field>
@@ -410,7 +404,7 @@ export default function KeysPage() {
                         setForm({ ...form, max_uses: n })
                       }}
                       className={`flex-1 py-1.5 text-xs rounded-lg border ${
-                        form.max_uses === n ? 'border-orange-500 bg-orange-50 text-orange-700' : 'border-gray-200 text-gray-600'
+                        form.max_uses === n ? 'border-warning bg-warning/10 text-warning-foreground' : 'border-border text-muted-foreground'
                       }`}
                     >
                       {n}×
@@ -422,7 +416,7 @@ export default function KeysPage() {
                     inputMode="numeric"
                     pattern="[0-9]*"
                     defaultValue="1"
-                    className="w-16 border border-gray-200 rounded-lg px-2 text-xs text-center focus:outline-none focus:ring-2 focus:ring-orange-400"
+                    className="w-16 border border-input rounded-lg px-2 text-xs text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   />
                 </div>
               </Field>
@@ -437,12 +431,10 @@ export default function KeysPage() {
               />
             </Field>
             <div className="flex gap-2 pt-2">
-              <button onClick={createKey} disabled={saving} className="flex-1 bg-blue-600 text-white text-sm py-2.5 rounded-lg hover:bg-blue-700 disabled:opacity-50">
-                {saving ? 'Generujem...' : 'Vygenerovať kľúč'}
-              </button>
-              <button onClick={() => { setShowCreate(false); setError('') }} className="px-4 py-2.5 text-sm text-gray-600 hover:bg-gray-100 rounded-lg">
-                Zrušiť
-              </button>
+              <Button className="flex-1" onClick={createKey} disabled={saving} loading={saving} loadingText="Generujem...">
+                Vygenerovať kľúč
+              </Button>
+              <Button variant="secondary" onClick={() => { setShowCreate(false); setError('') }}>Zrušiť</Button>
             </div>
           </div>
         </Modal>
@@ -452,39 +444,31 @@ export default function KeysPage() {
       {newKey && (
         <Modal title="Kľúč vygenerovaný" onClose={() => { setNewKey(null); setShowNewKeyPassword(false) }}>
           <div className="space-y-4">
-            <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-              <p className="text-xs text-green-700 mb-3">Heslo sa zobrazí len raz. Skopíruj ho teraz.</p>
+            <div className="bg-success/10 border border-success/20 rounded-lg p-4">
+              <p className="text-xs text-success mb-3">Heslo sa zobrazí len raz. Skopíruj ho teraz.</p>
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-gray-500 w-10 flex-shrink-0">Sieť:</span>
+                  <span className="text-xs text-muted-foreground w-10 flex-shrink-0">Sieť:</span>
                   <span className="text-sm font-mono font-bold">Oratko</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-gray-500 w-10 flex-shrink-0">Meno:</span>
+                  <span className="text-xs text-muted-foreground w-10 flex-shrink-0">Meno:</span>
                   <span className="text-sm font-mono flex-1">{newKey.ldap_username}</span>
-                  <button onClick={() => navigator.clipboard.writeText(newKey.ldap_username)} className="text-xs text-gray-400 hover:text-gray-600 px-1.5 py-0.5 rounded hover:bg-green-100">Kop.</button>
+                  <button onClick={() => navigator.clipboard.writeText(newKey.ldap_username)} className="text-xs text-muted-foreground hover:text-foreground px-1.5 py-0.5 rounded hover:bg-success/15">Kop.</button>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-gray-500 w-10 flex-shrink-0">Heslo:</span>
+                  <span className="text-xs text-muted-foreground w-10 flex-shrink-0">Heslo:</span>
                   <span className="text-sm font-mono font-bold flex-1 tracking-wider">
                     {showNewKeyPassword ? newKey.ldap_password : '••••••••'}
                   </span>
-                  <button onClick={() => setShowNewKeyPassword(!showNewKeyPassword)} className="text-xs text-gray-400 hover:text-gray-600 px-1.5 py-0.5 rounded hover:bg-green-100">
+                  <button onClick={() => setShowNewKeyPassword(!showNewKeyPassword)} className="text-xs text-muted-foreground hover:text-foreground px-1.5 py-0.5 rounded hover:bg-success/15">
                     {showNewKeyPassword ? 'Skryť' : 'Zobraziť'}
                   </button>
-                  <button onClick={() => navigator.clipboard.writeText(newKey.ldap_password ?? '')} className="text-xs text-gray-400 hover:text-gray-600 px-1.5 py-0.5 rounded hover:bg-green-100">Kop.</button>
+                  <button onClick={() => navigator.clipboard.writeText(newKey.ldap_password ?? '')} className="text-xs text-muted-foreground hover:text-foreground px-1.5 py-0.5 rounded hover:bg-success/15">Kop.</button>
                 </div>
               </div>
             </div>
-            <button
-              onClick={() => { showQR(newKey.id); setNewKey(null) }}
-              className="w-full border border-gray-200 text-sm py-2.5 rounded-lg hover:bg-gray-50"
-            >
-              📷 Zobraziť QR kód
-            </button>
-            <button onClick={() => setNewKey(null)} className="w-full bg-blue-600 text-white text-sm py-2.5 rounded-lg hover:bg-blue-700">
-              Hotovo
-            </button>
+            <Button className="w-full" onClick={() => setNewKey(null)}>Hotovo</Button>
           </div>
         </Modal>
       )}
@@ -493,77 +477,59 @@ export default function KeysPage() {
       {(selectedKey || selectedKeyLoading) && (
         <Modal title="Detail kľúča" onClose={closeKeyDetail}>
           {selectedKeyLoading ? (
-            <div className="py-8 text-center text-gray-400 text-sm">Načítavam...</div>
+            <div className="py-8 text-center text-muted-foreground text-sm">Načítavam...</div>
           ) : selectedKey ? (
             <div className="space-y-4">
               {/* Header */}
               <div className="flex items-center gap-3">
                 <div className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${
-                  selectedKey.is_active ? 'bg-green-400' : selectedKey.used ? 'bg-gray-300' : 'bg-red-400'
+                  selectedKey.is_active ? 'bg-success' : selectedKey.used ? 'bg-muted-foreground/30' : 'bg-destructive'
                 }`} />
                 <div className="flex-1 min-w-0">
-                  <div className="font-medium text-sm text-gray-900">{selectedKey.ldap_username}</div>
-                  <div className="text-xs text-gray-400 mt-0.5">
+                  <div className="font-medium text-sm text-foreground">{selectedKey.ldap_username}</div>
+                  <div className="text-xs text-muted-foreground mt-0.5">
                     {selectedKey.label && `${selectedKey.label} · `}
                     Vytvorený {formatRelative(selectedKey.created_at)}
                   </div>
                 </div>
-                <span className={`text-xs px-1.5 py-0.5 rounded flex-shrink-0 ${
-                  selectedKey.key_type === 'multi_use' || selectedKey.key_type === 'one_time'
-                    ? 'bg-orange-100 text-orange-700'
-                    : 'bg-blue-100 text-blue-700'
-                }`}>
-                  {selectedKey.key_type === 'one_time'
-                    ? `${selectedKey.used ? 1 : 0}/1×`
-                    : selectedKey.key_type === 'multi_use'
-                      ? `${selectedKey.use_count}/${selectedKey.max_uses}×`
-                      : selectedKey.valid_hours
-                        ? `${selectedKey.valid_hours}h`
-                        : `do ${formatDate(selectedKey.expires_at)}`}
-                </span>
+                <Badge variant={selectedKey.key_type === 'multi_use' || selectedKey.key_type === 'one_time' ? 'warning' : 'primary'} className="flex-shrink-0">
+                  {keyTypeBadge(selectedKey)}
+                </Badge>
               </div>
 
               {/* Credentials */}
-              <div className="bg-gray-50 rounded-lg p-3 space-y-2">
+              <div className="bg-secondary rounded-lg p-3 space-y-2">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-gray-500 w-12 flex-shrink-0">Sieť:</span>
+                  <span className="text-xs text-muted-foreground w-12 flex-shrink-0">Sieť:</span>
                   <span className="text-sm font-mono">Oratko</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-gray-500 w-12 flex-shrink-0">Meno:</span>
+                  <span className="text-xs text-muted-foreground w-12 flex-shrink-0">Meno:</span>
                   <span className="text-sm font-mono flex-1 truncate">{selectedKey.ldap_username}</span>
                   <button
                     onClick={() => navigator.clipboard.writeText(selectedKey.ldap_username)}
-                    className="text-xs text-gray-400 hover:text-gray-600 px-1.5 py-0.5 rounded hover:bg-gray-200 flex-shrink-0"
+                    className="text-xs text-muted-foreground hover:text-foreground px-1.5 py-0.5 rounded hover:bg-muted flex-shrink-0"
                   >Kop.</button>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-gray-500 w-12 flex-shrink-0">Heslo:</span>
+                  <span className="text-xs text-muted-foreground w-12 flex-shrink-0">Heslo:</span>
                   <span className="text-sm font-mono font-bold flex-1 tracking-wider">
                     {showKeyPassword ? selectedKey.ldap_password : '••••••••'}
                   </span>
                   <button
                     onClick={() => setShowKeyPassword(!showKeyPassword)}
-                    className="text-xs text-gray-400 hover:text-gray-600 px-1.5 py-0.5 rounded hover:bg-gray-200 flex-shrink-0"
+                    className="text-xs text-muted-foreground hover:text-foreground px-1.5 py-0.5 rounded hover:bg-muted flex-shrink-0"
                   >{showKeyPassword ? 'Skryť' : 'Zobraziť'}</button>
                   <button
                     onClick={() => navigator.clipboard.writeText(selectedKey.ldap_password ?? '')}
-                    className="text-xs text-gray-400 hover:text-gray-600 px-1.5 py-0.5 rounded hover:bg-gray-200 flex-shrink-0"
+                    className="text-xs text-muted-foreground hover:text-foreground px-1.5 py-0.5 rounded hover:bg-muted flex-shrink-0"
                   >Kop.</button>
                 </div>
               </div>
 
-              {/* QR */}
-              <button
-                onClick={() => { showQR(selectedKey.id); closeKeyDetail() }}
-                className="w-full border border-gray-200 text-sm py-2.5 rounded-lg hover:bg-gray-50 flex items-center justify-center gap-2"
-              >
-                <span>📷</span> Zobraziť QR kód
-              </button>
-
               {/* Resend email */}
               <div className="space-y-2">
-                <label className="block text-xs font-medium text-gray-600">Preposlať prihlasovacie údaje e-mailom</label>
+                <label className="block text-xs font-medium text-muted-foreground">Preposlať prihlasovacie údaje e-mailom</label>
                 <div className="flex gap-2">
                   <input
                     type="email"
@@ -572,85 +538,39 @@ export default function KeysPage() {
                     placeholder="host@example.com"
                     className="input flex-1"
                   />
-                  <button
-                    onClick={resendKeyEmail}
-                    disabled={resendSaving || !resendEmail}
-                    className="px-3 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 disabled:opacity-50 flex-shrink-0"
-                    style={{ minHeight: 44 }}
-                  >
-                    {resendSaving ? '...' : 'Poslať'}
-                  </button>
+                  <Button onClick={resendKeyEmail} disabled={resendSaving || !resendEmail} loading={resendSaving} loadingText="...">
+                    Poslať
+                  </Button>
                 </div>
                 {resendResult && (
-                  <p className={`text-xs ${resendResult.startsWith('Email') ? 'text-green-600' : 'text-red-600'}`}>
+                  <p className={`text-xs ${resendResult.startsWith('Email') ? 'text-success' : 'text-destructive'}`}>
                     {resendResult}
                   </p>
                 )}
               </div>
 
               {/* Delete */}
-              <div className="pt-2 border-t border-gray-100">
+              <div className="pt-2 border-t border-border">
                 {deleteConfirmDetail ? (
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-gray-500 flex-1">Naozaj zmazať kľúč?</span>
-                    <button onClick={deleteSelectedKey} className="text-xs px-3 py-1.5 bg-red-600 text-white rounded-lg hover:bg-red-700">Zmazať</button>
-                    <button onClick={() => setDeleteConfirmDetail(false)} className="text-xs px-3 py-1.5 bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200">Zrušiť</button>
+                    <span className="text-xs text-muted-foreground flex-1">Naozaj zmazať kľúč?</span>
+                    <Button size="sm" variant="destructive" onClick={deleteSelectedKey}>Zmazať</Button>
+                    <Button size="sm" variant="secondary" onClick={() => setDeleteConfirmDetail(false)}>Zrušiť</Button>
                   </div>
                 ) : (
-                  <button
+                  <Button
+                    variant="secondary"
+                    className="w-full border-destructive/30 text-destructive hover:bg-destructive/10"
                     onClick={() => setDeleteConfirmDetail(true)}
-                    className="w-full text-sm py-2.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 transition-colors"
                   >
                     Zmazať kľúč
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
           ) : null}
         </Modal>
       )}
-
-      {/* Modal – QR */}
-      {qr && (
-        <Modal title="QR kód pre WiFi" onClose={() => setQr(null)}>
-          <div className="text-center space-y-4">
-            <img
-              src={qr.qr_code.startsWith('data:image/') ? qr.qr_code : ''}
-              alt="WiFi QR kód"
-              className="mx-auto rounded-lg max-w-48"
-            />
-            <p className="text-xs text-gray-500">
-              Naskenuj QR kódom na iOS / Android pre automatické pripojenie na sieť Oratko.
-            </p>
-            <button onClick={() => setQr(null)} className="w-full bg-gray-100 text-sm py-2.5 rounded-lg hover:bg-gray-200">
-              Zavrieť
-            </button>
-          </div>
-        </Modal>
-      )}
-    </div>
-  )
-}
-
-function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30" style={{ padding: '16px 16px calc(16px + env(safe-area-inset-bottom))' }}>
-      <div className="bg-white rounded-2xl w-full max-w-md shadow-xl flex flex-col" style={{ maxHeight: 'min(90vh, calc(100dvh - 80px))' }}>
-        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 flex-shrink-0">
-          <h3 className="font-semibold text-gray-900">{title}</h3>
-          <button onClick={onClose} className="btn-icon text-gray-400 hover:text-gray-600 hover:bg-gray-100">✕</button>
-        </div>
-        <div className="p-5 overflow-y-auto">{children}</div>
-      </div>
-    </div>
-  )
-}
-
-function Field({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <div>
-      <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-1">{label}</label>
-      {children}
     </div>
   )
 }

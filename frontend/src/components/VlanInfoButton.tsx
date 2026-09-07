@@ -33,21 +33,21 @@ export function VlanInfoButton() {
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="w-4 h-4 rounded-full bg-gray-200 text-gray-500 text-[10px] font-bold hover:bg-gray-300 transition-colors flex items-center justify-center leading-none"
+        className="w-4 h-4 rounded-full bg-secondary text-muted-foreground text-[10px] font-bold hover:bg-muted transition-colors flex items-center justify-center leading-none"
         title="Čo znamenajú jednotlivé VLAN?"
       >
         ?
       </button>
       {open && (
-        <div className="absolute left-0 top-5 z-[200] w-64 bg-white rounded-xl shadow-lg border border-gray-100 p-3 space-y-2.5">
+        <div className="absolute left-0 top-5 z-[200] w-64 bg-card rounded-xl shadow-lg border border-border p-3 space-y-2.5">
           {VLANS.map(({ vlan, label, desc }) => (
             <div key={vlan} className="flex gap-2.5">
-              <span className="text-xs font-mono font-bold text-blue-600 w-14 flex-shrink-0 pt-0.5">
+              <span className="text-xs font-mono font-bold text-primary w-14 flex-shrink-0 pt-0.5">
                 VLAN {vlan}
               </span>
               <div>
-                <div className="text-xs font-medium text-gray-800">{label}</div>
-                <div className="text-xs text-gray-400 mt-0.5">{desc}</div>
+                <div className="text-xs font-medium text-secondary-foreground">{label}</div>
+                <div className="text-xs text-muted-foreground mt-0.5">{desc}</div>
               </div>
             </div>
           ))}

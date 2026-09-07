@@ -2,6 +2,9 @@
 
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
+import { X, Check, Wifi } from 'lucide-react'
+import { Field } from '@/components/ui/Field'
+import { Button } from '@/components/ui/Button'
 
 const API_BASE = '/api'
 
@@ -101,23 +104,21 @@ export default function InvitePage() {
 
   if (checking) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <p className="text-gray-400 text-sm">Overujem pozvánku...</p>
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <p className="text-muted-foreground text-sm">Overujem pozvánku...</p>
       </div>
     )
   }
 
   if (checkError) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
+      <div className="min-h-screen flex items-center justify-center bg-background px-4">
         <div className="w-full max-w-sm text-center space-y-4">
-          <div className="w-16 h-16 bg-red-100 rounded-2xl flex items-center justify-center mx-auto">
-            <svg className="w-8 h-8 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
+          <div className="w-16 h-16 bg-destructive/10 rounded-2xl flex items-center justify-center mx-auto">
+            <X className="w-8 h-8 text-destructive" strokeWidth={2} />
           </div>
-          <h1 className="text-xl font-bold text-gray-900">Neplatná pozvánka</h1>
-          <p className="text-sm text-gray-500">{checkError}</p>
+          <h1 className="text-xl font-bold text-foreground">Neplatná pozvánka</h1>
+          <p className="text-sm text-muted-foreground">{checkError}</p>
         </div>
       </div>
     )
@@ -125,108 +126,98 @@ export default function InvitePage() {
 
   if (done) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
+      <div className="min-h-screen flex items-center justify-center bg-background px-4">
         <div className="w-full max-w-sm text-center space-y-4">
-          <div className="w-16 h-16 bg-green-100 rounded-2xl flex items-center justify-center mx-auto">
-            <svg className="w-8 h-8 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-            </svg>
+          <div className="w-16 h-16 bg-success/10 rounded-2xl flex items-center justify-center mx-auto">
+            <Check className="w-8 h-8 text-success" strokeWidth={2} />
           </div>
-          <h1 className="text-xl font-bold text-gray-900">Účet vytvorený</h1>
-          <p className="text-sm text-gray-500">Môžete sa prihlásiť do WiFi správcu.</p>
-          <button
-            onClick={() => router.push('/login')}
-            className="w-full bg-blue-600 text-white font-medium py-2.5 px-4 rounded-lg text-sm hover:bg-blue-700"
-          >
+          <h1 className="text-xl font-bold text-foreground">Účet vytvorený</h1>
+          <p className="text-sm text-muted-foreground">Môžete sa prihlásiť do WiFi správcu.</p>
+          <Button className="w-full" onClick={() => router.push('/login')}>
             Prihlásiť sa
-          </button>
+          </Button>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
+    <div className="min-h-screen flex items-center justify-center bg-background px-4">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <div className="w-16 h-16 bg-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
-            <svg className="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
-            </svg>
+          <div className="w-16 h-16 bg-primary rounded-2xl flex items-center justify-center mx-auto mb-4">
+            <Wifi className="w-8 h-8 text-primary-foreground" strokeWidth={2} />
           </div>
-          <h1 className="text-2xl font-bold text-gray-900">Registrácia</h1>
-          <p className="text-sm text-gray-500 mt-1">WiFi Manager · Saleziánske oratórium</p>
+          <h1 className="text-2xl font-bold text-foreground">Registrácia</h1>
+          <p className="text-sm text-muted-foreground mt-1">WiFi Manager · Saleziánske oratórium</p>
         </div>
 
-        <div className="bg-blue-50 border border-blue-200 rounded-xl px-4 py-3 mb-4 text-sm text-blue-800">
+        <div className="bg-accent border border-accent rounded-xl px-4 py-3 mb-4 text-sm text-accent-foreground">
           <div>Pozvaný email: <strong>{info?.email}</strong></div>
           <div>Rola: <strong>{ROLE_LABELS[info?.role ?? ''] ?? info?.role}</strong></div>
         </div>
 
-        <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="bg-card rounded-2xl shadow-sm border border-border p-6 space-y-4">
           {formError && (
-            <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-lg">
+            <div className="bg-destructive/10 border border-destructive/20 text-destructive text-sm px-4 py-3 rounded-lg">
               {formError}
             </div>
           )}
 
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Meno</label>
+            <Field label="Meno">
               <input
                 type="text"
                 value={form.first_name}
                 onChange={(e) => setForm({ ...form, first_name: e.target.value })}
-                className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="input"
                 placeholder="Ján"
               />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Priezvisko</label>
+            </Field>
+            <Field label="Priezvisko">
               <input
                 type="text"
                 value={form.last_name}
                 onChange={(e) => setForm({ ...form, last_name: e.target.value })}
-                className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="input"
                 placeholder="Novák"
               />
-            </div>
+            </Field>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">Heslo * (min. 8 znakov)</label>
+          <Field label="Heslo * (min. 8 znakov)">
             <input
               type="password"
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
-              className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="input"
               placeholder="••••••••"
               required
               minLength={8}
             />
-          </div>
+          </Field>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">Zopakuj heslo *</label>
+          <Field label="Zopakuj heslo *">
             <input
               type="password"
               value={form.password2}
               onChange={(e) => setForm({ ...form, password2: e.target.value })}
-              className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="input"
               placeholder="••••••••"
               required
             />
-          </div>
+          </Field>
 
-          <button
+          <Button
             type="submit"
+            className="w-full"
             disabled={saving || !form.password}
-            className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-medium py-2.5 px-4 rounded-lg text-sm transition-colors"
+            loading={saving}
+            loadingText="Vytváram účet..."
           >
-            {saving ? 'Vytváram účet...' : 'Vytvoriť účet'}
-          </button>
-          <p className="text-xs text-center text-gray-400">Prihlasovací email: {info?.email}</p>
+            Vytvoriť účet
+          </Button>
+          <p className="text-xs text-center text-muted-foreground">Prihlasovací email: {info?.email}</p>
         </form>
       </div>
     </div>

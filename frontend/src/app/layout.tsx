@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from 'next'
-import { Inter } from 'next/font/google'
+import { Figtree } from 'next/font/google'
 import './globals.css'
 
-const inter = Inter({ subsets: ['latin', 'latin-ext'] })
+const figtree = Figtree({ subsets: ['latin', 'latin-ext'], variable: '--font-sans' })
 
 export const metadata: Metadata = {
   title: 'WiFi Manager – Saleziánske oratórium',
@@ -27,13 +27,13 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
-  themeColor: '#2563eb',
+  themeColor: '#d05711',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="sk">
-      <body className={inter.className}>{children}</body>
+      <body className={`${figtree.variable} font-sans`}>{children}</body>
     </html>
   )
 }

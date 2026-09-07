@@ -1,8 +1,12 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
+import { Search } from 'lucide-react'
 import { api, type RadiusSession } from '@/lib/api'
 import { formatDate, formatDuration } from '@/lib/utils'
+import { Card, CardHeader } from '@/components/ui/Card'
+import { Badge } from '@/components/ui/Badge'
+import { Button } from '@/components/ui/Button'
 
 type PaginatedResponse<T> = {
   count: number
@@ -44,26 +48,26 @@ export default function HistoryPage() {
   return (
     <div className="space-y-4 max-w-5xl">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-gray-900">História pripojení</h1>
+        <h1 className="text-xl font-bold text-foreground">História pripojení</h1>
         <button
           onClick={() => setShowSearch(!showSearch)}
           title="Hľadať a filtrovať"
           className={`relative btn-icon border transition-colors ${
             showSearch || filters.search || filters.date_from || filters.date_to
-              ? 'border-blue-500 bg-blue-50 text-blue-700'
-              : 'border-gray-200 text-gray-500 hover:bg-gray-50'
+              ? 'border-primary bg-accent text-accent-foreground'
+              : 'border-border'
           }`}
         >
-          <span>🔍</span>
+          <Search className="w-4 h-4" />
           {(filters.search || filters.date_from || filters.date_to) && (
-            <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-blue-600" />
+            <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-primary" />
           )}
         </button>
       </div>
 
       {/* Filtre */}
       {showSearch && (
-        <form onSubmit={applyFilters} className="bg-white rounded-xl border border-gray-100 p-4 space-y-2">
+        <form onSubmit={applyFilters} className="bg-card rounded-xl border border-border p-4 space-y-2">
           <input
             type="search"
             placeholder="Hľadať – meno, login, MAC adresa, IP..."
@@ -79,7 +83,7 @@ export default function HistoryPage() {
               className="input flex-1"
               title="Dátum od"
             />
-            <span className="text-gray-400 text-sm flex-shrink-0">–</span>
+            <span className="text-muted-foreground text-sm flex-shrink-0">–</span>
             <input
               type="date"
               value={filters.date_to}
@@ -87,17 +91,15 @@ export default function HistoryPage() {
               className="input flex-1"
               title="Dátum do"
             />
-            <button type="submit" className="bg-blue-600 text-white text-sm py-2.5 px-4 rounded-lg hover:bg-blue-700 flex-shrink-0" style={{ minHeight: 44 }}>
-              Hľadať
-            </button>
+            <Button type="submit" className="flex-shrink-0">Hľadať</Button>
           </div>
         </form>
       )}
 
       {/* Výsledky */}
-      <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
+      <Card>
         {loading ? (
-          <div className="divide-y divide-gray-50">
+          <div className="divide-y divide-border">
             {[...Array(6)].map((_, i) => (
               <div key={i} className="px-4 py-3 flex items-start gap-3">
                 <div className="skeleton w-2 h-2 rounded-full mt-2 flex-shrink-0" />
@@ -110,28 +112,24 @@ export default function HistoryPage() {
             ))}
           </div>
         ) : !data || data.results.length === 0 ? (
-          <div className="p-8 text-center text-gray-400 text-sm">Žiadne záznamy</div>
+          <div className="p-8 text-center text-muted-foreground text-sm">Žiadne záznamy</div>
         ) : (
           <>
-            <div className="px-4 py-3 border-b border-gray-50 flex items-center justify-between">
-              <span className="text-sm text-gray-500">{data.count} záznamov celkom</span>
-            </div>
-            <div className="divide-y divide-gray-50">
+            <CardHeader>{data.count} záznamov celkom</CardHeader>
+            <div className="divide-y divide-border">
               {data.results.map((s) => (
                 <div key={s.id} className="px-4 py-3">
                   <div className="flex items-start gap-3">
                     <div className={`w-2 h-2 rounded-full mt-2 flex-shrink-0 ${
-                      s.is_active ? 'bg-green-400' : 'bg-gray-300'
+                      s.is_active ? 'bg-success' : 'bg-muted-foreground/30'
                     }`} />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-medium text-sm text-gray-900">{s.username}</span>
-                        <span className="text-xs text-gray-400">{s.ssid || s.called_station_id}</span>
-                        {s.is_active && (
-                          <span className="text-xs bg-green-50 text-green-600 px-1.5 py-0.5 rounded">aktívny</span>
-                        )}
+                        <span className="font-medium text-sm text-foreground">{s.username}</span>
+                        <span className="text-xs text-muted-foreground">{s.ssid || s.called_station_id}</span>
+                        {s.is_active && <Badge variant="success">aktívny</Badge>}
                       </div>
-                      <div className="mt-1 grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-0.5 text-xs text-gray-400">
+                      <div className="mt-1 grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
                         <span>Začiatok: {formatDate(s.acct_start_time)}</span>
                         <span>Koniec: {s.acct_stop_time ? formatDate(s.acct_stop_time) : '–'}</span>
                         <span>Trvanie: {formatDuration(s.acct_session_time)}</span>
@@ -141,7 +139,7 @@ export default function HistoryPage() {
                         <span>{s.download_mb}↓ / {s.upload_mb}↑ MB</span>
                       </div>
                       {s.acct_terminate_cause && (
-                        <div className="text-xs text-gray-300 mt-0.5">Ukončené: {s.acct_terminate_cause}</div>
+                        <div className="text-xs text-muted-foreground/70 mt-0.5">Ukončené: {s.acct_terminate_cause}</div>
                       )}
                     </div>
                   </div>
@@ -150,30 +148,20 @@ export default function HistoryPage() {
             </div>
 
             {/* Stránkovanie */}
-            <div className="px-4 py-3 border-t border-gray-50 flex items-center justify-between gap-2">
-              <button
-                disabled={!data.previous}
-                onClick={() => setPage(page - 1)}
-                className="text-sm px-4 py-2.5 rounded-lg hover:bg-gray-100 disabled:opacity-40"
-                style={{ minHeight: 44 }}
-              >
+            <div className="px-4 py-3 border-t border-border flex items-center justify-between gap-2">
+              <Button variant="ghost" disabled={!data.previous} onClick={() => setPage(page - 1)}>
                 ← Späť
-              </button>
-              <span className="text-xs text-gray-400">
+              </Button>
+              <span className="text-xs text-muted-foreground">
                 Strana {page} z {Math.ceil(data.count / 20) || 1}
               </span>
-              <button
-                disabled={!data.next}
-                onClick={() => setPage(page + 1)}
-                className="text-sm px-4 py-2.5 rounded-lg hover:bg-gray-100 disabled:opacity-40"
-                style={{ minHeight: 44 }}
-              >
+              <Button variant="ghost" disabled={!data.next} onClick={() => setPage(page + 1)}>
                 Ďalej →
-              </button>
+              </Button>
             </div>
           </>
         )}
-      </div>
+      </Card>
     </div>
   )
 }

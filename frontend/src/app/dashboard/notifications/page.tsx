@@ -4,6 +4,10 @@ import { useState, useEffect, useCallback, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { api, type User } from '@/lib/api'
 import { formatDate } from '@/lib/utils'
+import { Card } from '@/components/ui/Card'
+import { Badge, type BadgeProps } from '@/components/ui/Badge'
+import { Button } from '@/components/ui/Button'
+import { Modal } from '@/components/ui/Modal'
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4)
@@ -49,10 +53,10 @@ type PushNotificationItem = {
   read_at: string | null
 }
 
-const STATUS_STYLES: Record<NotificationStatus, string> = {
-  firing: 'bg-red-100 text-red-700',
-  resolved: 'bg-green-100 text-green-700',
-  test: 'bg-gray-100 text-gray-600',
+const STATUS_BADGE: Record<NotificationStatus, NonNullable<BadgeProps['variant']>> = {
+  firing: 'destructive',
+  resolved: 'success',
+  test: 'muted',
 }
 
 const STATUS_LABELS: Record<NotificationStatus, string> = {
@@ -66,36 +70,25 @@ function NotificationModal({ item, onClose }: { item: PushNotificationItem; onCl
   const annotations = item.detail?.annotations || {}
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-4" onClick={onClose}>
-      <div
-        className="bg-white w-full sm:max-w-lg sm:rounded-2xl rounded-t-2xl max-h-[85vh] overflow-y-auto p-5 space-y-4"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium mb-2 ${STATUS_STYLES[item.status]}`}>
-              {STATUS_LABELS[item.status]}
-              {item.severity && ` · ${item.severity}`}
-            </span>
-            <h2 className="text-lg font-semibold text-gray-900">{item.title}</h2>
-          </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-xl leading-none px-1">
-            ×
-          </button>
-        </div>
+    <Modal title={item.title} onClose={onClose}>
+      <div className="space-y-4">
+        <Badge variant={STATUS_BADGE[item.status]}>
+          {STATUS_LABELS[item.status]}
+          {item.severity && ` · ${item.severity}`}
+        </Badge>
 
-        {item.body && <p className="text-sm text-gray-700">{item.body}</p>}
+        {item.body && <p className="text-sm text-secondary-foreground">{item.body}</p>}
 
-        <div className="text-xs text-gray-400">{formatDate(item.created_at)}</div>
+        <div className="text-xs text-muted-foreground">{formatDate(item.created_at)}</div>
 
         {Object.keys(annotations).length > 0 && (
           <div>
-            <div className="text-xs font-medium text-gray-500 mb-1.5 uppercase tracking-wide">Detail</div>
+            <div className="text-xs font-medium text-muted-foreground mb-1.5 uppercase tracking-wide">Detail</div>
             <div className="space-y-1.5">
               {Object.entries(annotations).map(([key, value]) => (
                 <div key={key} className="text-sm">
-                  <span className="text-gray-500">{key}: </span>
-                  <span className="text-gray-800">{value}</span>
+                  <span className="text-muted-foreground">{key}: </span>
+                  <span className="text-secondary-foreground">{value}</span>
                 </div>
               ))}
             </div>
@@ -104,10 +97,10 @@ function NotificationModal({ item, onClose }: { item: PushNotificationItem; onCl
 
         {Object.keys(labels).length > 0 && (
           <div>
-            <div className="text-xs font-medium text-gray-500 mb-1.5 uppercase tracking-wide">Labels</div>
+            <div className="text-xs font-medium text-muted-foreground mb-1.5 uppercase tracking-wide">Labels</div>
             <div className="flex flex-wrap gap-1.5">
               {Object.entries(labels).map(([key, value]) => (
-                <span key={key} className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-md">
+                <span key={key} className="text-xs bg-secondary text-secondary-foreground px-2 py-1 rounded-md">
                   {key}={value}
                 </span>
               ))}
@@ -115,9 +108,9 @@ function NotificationModal({ item, onClose }: { item: PushNotificationItem; onCl
           </div>
         )}
 
-        {item.detail?.note && <p className="text-sm text-gray-500 italic">{item.detail.note}</p>}
+        {item.detail?.note && <p className="text-sm text-muted-foreground italic">{item.detail.note}</p>}
       </div>
-    </div>
+    </Modal>
   )
 }
 
@@ -332,16 +325,16 @@ function NotificationsPageInner() {
     <div className="max-w-xl mx-auto p-4 sm:p-6">
       {compact ? (
         <div className="flex items-center justify-between mb-4">
-          <h1 className="text-xl font-semibold text-gray-900">Notifikácie</h1>
+          <h1 className="text-xl font-semibold text-foreground">Notifikácie</h1>
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-green-500" />
-            <span className="text-xs text-gray-400">Zapnuté</span>
+            <span className="w-2 h-2 rounded-full bg-success" />
+            <span className="text-xs text-muted-foreground">Zapnuté</span>
           </div>
         </div>
       ) : (
         <>
-          <h1 className="text-xl font-semibold text-gray-900 mb-1">Notifikácie</h1>
-          <p className="text-sm text-gray-500 mb-6">
+          <h1 className="text-xl font-semibold text-foreground mb-1">Notifikácie</h1>
+          <p className="text-sm text-muted-foreground mb-6">
             Push notifikácie priamo do telefónu (Grafana alerty – kontajnery, chyby, CPU/RAM).
             Túto stránku si pridaj na plochu telefónu (Zdieľať → Pridať na plochu), nech to funguje ako appka.
           </p>
@@ -349,18 +342,18 @@ function NotificationsPageInner() {
       )}
 
       {!supported && (
-        <div className="rounded-lg bg-yellow-50 border border-yellow-200 text-yellow-800 text-sm p-3 mb-4">
+        <div className="rounded-lg bg-warning/15 border border-warning/30 text-warning-foreground text-sm p-3 mb-4">
           Tento prehliadač nepodporuje push notifikácie.
         </div>
       )}
 
       {supported && needsInstall && (
-        <div className="rounded-xl border border-blue-100 bg-blue-50 p-4 sm:p-5 space-y-2 mb-6">
-          <div className="font-medium text-blue-900">Najprv pridaj appku na plochu</div>
-          <p className="text-sm text-blue-800">
+        <div className="rounded-xl border border-accent bg-accent p-4 sm:p-5 space-y-2 mb-6">
+          <div className="font-medium text-accent-foreground">Najprv pridaj appku na plochu</div>
+          <p className="text-sm text-accent-foreground">
             Na iPhone push notifikácie fungujú len z appky pridanej na plochu — nie priamo v Safari.
           </p>
-          <ol className="text-sm text-blue-800 list-decimal list-inside space-y-1">
+          <ol className="text-sm text-accent-foreground list-decimal list-inside space-y-1">
             <li>V Safari klikni na ikonu <strong>Zdieľať</strong> (štvorček so šípkou dole)</li>
             <li>Zvoľ <strong>Pridať na plochu</strong></li>
             <li>Otvor appku z novej ikonky na ploche</li>
@@ -371,99 +364,67 @@ function NotificationsPageInner() {
 
       {supported && !needsInstall && compact && (
         <div className="flex items-center gap-2 mb-6">
-          <button
-            onClick={sendTest}
-            disabled={loading}
-            className="px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700 text-xs font-medium hover:bg-gray-200 disabled:opacity-50"
-          >
-            Test
-          </button>
-          <button
-            onClick={disable}
-            disabled={loading}
-            className="px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700 text-xs font-medium hover:bg-gray-200 disabled:opacity-50"
-          >
-            Vypnúť
-          </button>
-          {message && <span className="text-xs text-green-700">{message}</span>}
-          {error && <span className="text-xs text-red-600">{error}</span>}
+          <Button size="sm" variant="secondary" onClick={sendTest} disabled={loading}>Test</Button>
+          <Button size="sm" variant="secondary" onClick={disable} disabled={loading}>Vypnúť</Button>
+          {message && <span className="text-xs text-success">{message}</span>}
+          {error && <span className="text-xs text-destructive">{error}</span>}
         </div>
       )}
 
       {supported && !needsInstall && !compact && (
-        <div className="rounded-xl border border-gray-100 bg-white p-4 sm:p-5 space-y-4 mb-6">
+        <Card className="p-4 sm:p-5 space-y-4 mb-6">
           <div className="flex items-center justify-between">
             <div>
-              <div className="font-medium text-gray-900">Stav</div>
-              <div className="text-sm text-gray-500">
+              <div className="font-medium text-foreground">Stav</div>
+              <div className="text-sm text-muted-foreground">
                 {subscribed ? 'Zapnuté na tomto zariadení' : 'Vypnuté na tomto zariadení'}
                 {permission === 'denied' && ' — povolenie zamietnuté v prehliadači'}
               </div>
             </div>
-            <span className={`w-2.5 h-2.5 rounded-full ${subscribed ? 'bg-green-500' : 'bg-gray-300'}`} />
+            <span className={`w-2.5 h-2.5 rounded-full ${subscribed ? 'bg-success' : 'bg-muted-foreground/30'}`} />
           </div>
 
           <div className="flex flex-wrap gap-2">
             {!subscribed ? (
-              <button
-                onClick={enable}
-                disabled={loading || permission === 'denied'}
-                className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
-              >
-                Zapnúť notifikácie
-              </button>
+              <Button onClick={enable} disabled={loading || permission === 'denied'}>Zapnúť notifikácie</Button>
             ) : (
               <>
-                <button
-                  onClick={sendTest}
-                  disabled={loading}
-                  className="px-4 py-2 rounded-lg bg-gray-100 text-gray-700 text-sm font-medium hover:bg-gray-200 disabled:opacity-50"
-                >
-                  Odoslať testovaciu notifikáciu
-                </button>
-                <button
-                  onClick={disable}
-                  disabled={loading}
-                  className="px-4 py-2 rounded-lg bg-gray-100 text-gray-700 text-sm font-medium hover:bg-gray-200 disabled:opacity-50"
-                >
-                  Vypnúť
-                </button>
+                <Button variant="secondary" onClick={sendTest} disabled={loading}>Odoslať testovaciu notifikáciu</Button>
+                <Button variant="secondary" onClick={disable} disabled={loading}>Vypnúť</Button>
               </>
             )}
           </div>
 
-          {message && <div className="text-sm text-green-700">{message}</div>}
-          {error && <div className="text-sm text-red-600">{error}</div>}
-        </div>
+          {message && <div className="text-sm text-success">{message}</div>}
+          {error && <div className="text-sm text-destructive">{error}</div>}
+        </Card>
       )}
 
       <div>
-        <h2 className="text-sm font-medium text-gray-500 uppercase tracking-wide mb-2">História</h2>
+        <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide mb-2">História</h2>
         {notifications.length === 0 ? (
-          <div className="text-sm text-gray-400 text-center py-8">Zatiaľ žiadne notifikácie.</div>
+          <div className="text-sm text-muted-foreground text-center py-8">Zatiaľ žiadne notifikácie.</div>
         ) : (
-          <div className="rounded-xl border border-gray-100 bg-white divide-y divide-gray-100 overflow-hidden">
+          <Card className="divide-y divide-border">
             {notifications.map((n) => (
               <button
                 key={n.id}
                 onClick={() => openNotification(n.id)}
-                className="w-full text-left px-4 py-3 hover:bg-gray-50 flex items-start gap-3"
+                className="w-full text-left px-4 py-3 hover:bg-muted flex items-start gap-3 transition-colors"
               >
-                {!n.read_at && <span className="w-2 h-2 rounded-full bg-blue-600 mt-1.5 shrink-0" />}
+                {!n.read_at && <span className="w-2 h-2 rounded-full bg-primary mt-1.5 shrink-0" />}
                 {n.read_at && <span className="w-2 h-2 shrink-0" />}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className={`text-xs px-1.5 py-0.5 rounded ${STATUS_STYLES[n.status]}`}>
-                      {STATUS_LABELS[n.status]}
-                    </span>
-                    <span className="font-medium text-gray-900 truncate">{n.title}</span>
+                    <Badge variant={STATUS_BADGE[n.status]}>{STATUS_LABELS[n.status]}</Badge>
+                    <span className="font-medium text-foreground truncate">{n.title}</span>
                   </div>
-                  {n.body && <div className="text-sm text-gray-500 truncate">{n.body}</div>}
-                  <div className="text-xs text-gray-400 mt-0.5">{formatDate(n.created_at)}</div>
+                  {n.body && <div className="text-sm text-muted-foreground truncate">{n.body}</div>}
+                  <div className="text-xs text-muted-foreground mt-0.5">{formatDate(n.created_at)}</div>
                 </div>
               </button>
             ))}
-          </div>
+          </Card>
         )}
       </div>
 
