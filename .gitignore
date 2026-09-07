@@ -4,6 +4,8 @@
 certbot/cloudflare.ini
 certs/
 *.pem
+# DB dumpy obsahujú e-maily a MAC adresy používateľov
+backups/
 radius/config/clients.conf
 radius/config/sites-available/status
 snappymail/data/
