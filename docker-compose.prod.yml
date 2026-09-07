@@ -202,11 +202,16 @@ services:
     restart: "no"
     volumes:
       - /etc/letsencrypt:/etc/letsencrypt
-      - ./certbot/cloudflare.ini:/opt/cloudflare.ini:ro
+      # Credentials sa montujú na ROVNAKÚ cestu, akú majú na hoste.
+      # Certbot si cestu zapíše do /etc/letsencrypt/renewal/*.conf, ktorý je
+      # zdieľaný s hostom – ak by tu bola cesta platná len v kontajneri
+      # (napr. /opt/cloudflare.ini), hostiteľský certbot.timer by pri obnove
+      # zlyhal na "File not found" a certifikát by ticho expiroval.
+      - /etc/cloudflare:/etc/cloudflare:ro
     command: >
       certonly
       --dns-cloudflare
-      --dns-cloudflare-credentials /opt/cloudflare.ini
+      --dns-cloudflare-credentials /etc/cloudflare/credentials.ini
       --email ${ADMIN_EMAIL}
       --agree-tos
       --no-eff-email

@@ -39,25 +39,16 @@ sudo certbot certonly \
 echo "Certifikát vydaný ✓"
 
 # --- Deploy hook pre FreeRADIUS (Docker) ---
-echo "[4/4] Vytváram deploy hook..."
-sudo tee /etc/letsencrypt/renewal-hooks/deploy/wifi-manager.sh > /dev/null <<EOF
-#!/bin/bash
-# Po obnovení certifikátu: skopíruj certy do projektu a reštartuj RADIUS kontajner
-set -e
-
-PROJECT_DIR="$PROJECT_DIR"
-DOMAIN="$DOMAIN"
-
-mkdir -p "\$PROJECT_DIR/certs"
-cp /etc/letsencrypt/live/\$DOMAIN/fullchain.pem \$PROJECT_DIR/certs/server.crt
-cp /etc/letsencrypt/live/\$DOMAIN/privkey.pem  \$PROJECT_DIR/certs/server.key
-chmod 644 \$PROJECT_DIR/certs/server.pem
-chmod 640 \$PROJECT_DIR/certs/server.key
-
-docker compose -f \$PROJECT_DIR/docker-compose.yml restart radius
-EOF
-sudo chmod +x /etc/letsencrypt/renewal-hooks/deploy/wifi-manager.sh
-echo "Deploy hook vytvorený ✓"
+# Hook needuplikujeme inline – symlinkujeme jediný udržiavaný scripts/deploy-cert-hook.sh.
+# (Predchádzajúca inline verzia mala tri chyby: chmod na neexistujúci server.pem,
+#  ktorý pri `set -e` zabil skript ešte pred reštartom; názov služby `radius`
+#  namiesto `freeradius`; a odkaz na dev compose súbor.)
+echo "[4/4] Inštalujem deploy hook..."
+sudo mkdir -p /etc/letsencrypt/renewal-hooks/deploy
+chmod +x "$PROJECT_DIR/scripts/deploy-cert-hook.sh"
+sudo ln -sf "$PROJECT_DIR/scripts/deploy-cert-hook.sh" \
+            /etc/letsencrypt/renewal-hooks/deploy/wifi-manager-radius.sh
+echo "Deploy hook nainštalovaný ✓"
 
 # --- Prvé skopírovanie certov ---
 echo "Kopírujem certifikáty do projektu..."
