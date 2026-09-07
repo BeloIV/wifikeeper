@@ -96,6 +96,11 @@ server default {
         update reply {
             Session-Timeout := "%{expr: 43200 + %{rand:3600}}"
             Termination-Action := RADIUS-Request
+
+            # AP hlásil accounting len raz za hodinu (namerané: 38 sessions, 10 minút,
+            # 3 updaty). Kým sa zariadenie odpojí bez Accounting-Stop, jeho session sa
+            # tak celú hodinu tvári ako svieža a nedá sa odlíšiť od živej.
+            Acct-Interim-Interval := 300
         }
 
         sql
