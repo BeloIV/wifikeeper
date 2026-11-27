@@ -11,6 +11,7 @@ from apps.audit.utils import audit_log
 from .utils import ssh_deauth_mac
 from .models import RadiusSession, UserDevice, UserDeviceLimit
 from .serializers import RadiusSessionSerializer
+from .unifi_client import ap_names as _unifi_ap_names, client_hostnames as _unifi_hostnames
 
 logger = logging.getLogger(__name__)
 
@@ -120,90 +121,6 @@ class SessionHistoryView(APIView):
                 page, many=True, context=_session_display_names(page)
             ).data
         )
-
-
-def _unifi_hostnames(mac_addresses: list[str]) -> dict[str, str]:
-    """
-    Vytiahne názvy zariadení (hostname, napr. "iPhone", "Redmi-12-5G") z databázy
-    UniFi controllera pre zadané MAC adresy. Vracia {MAC v našom formáte: názov}.
-
-    UniFi je jediný spoľahlivý zdroj – telefóny dnes používajú randomizované MAC
-    adresy, takže z MAC sa nedá určiť ani výrobca, a reverzný DNS na WiFi klientov
-    nefunguje (nemajú PTR záznam).
-
-    Jeden dotaz pre všetky MAC naraz. Pri akomkoľvek probléme vráti prázdny dict –
-    názvy sú len doplnková informácia, výpadok UniFi nesmie rozbiť zoznam zariadení.
-    """
-    from django.conf import settings
-
-    if not mac_addresses or not settings.UNIFI_MONGO_USER:
-        return {}
-
-    # UniFi ukladá MAC malými písmenami s dvojbodkami, my máme veľké s pomlčkami.
-    to_unifi = {m.replace('-', ':').lower(): m for m in mac_addresses}
-
-    client = None
-    try:
-        from pymongo import MongoClient
-
-        client = MongoClient(
-            host=settings.UNIFI_MONGO_HOST,
-            username=settings.UNIFI_MONGO_USER,
-            password=settings.UNIFI_MONGO_PASS,
-            authSource='admin',
-            serverSelectionTimeoutMS=2000,
-            connectTimeoutMS=2000,
-            socketTimeoutMS=2000,
-        )
-        docs = client['unifi']['user'].find(
-            {'mac': {'$in': list(to_unifi)}},
-            {'mac': 1, 'hostname': 1, '_id': 0},
-        )
-        return {
-            to_unifi[d['mac']]: d['hostname']
-            for d in docs
-            if d.get('hostname') and d.get('mac') in to_unifi
-        }
-    except Exception:
-        logger.warning('Nepodarilo sa načítať názvy zariadení z UniFi', exc_info=True)
-        return {}
-    finally:
-        if client is not None:
-            client.close()
-
-
-def _unifi_ap_names() -> dict[str, str]:
-    """
-    Názvy prístupových bodov z UniFi controllera: {IP adresa: názov}.
-    Napr. {'192.168.1.230': 'Kostol'}. AP bez pomenovania v UniFi sa preskočia.
-    Pri probléme vráti prázdny dict – zobrazí sa potom holá IP adresa.
-    """
-    from django.conf import settings
-
-    if not settings.UNIFI_MONGO_USER:
-        return {}
-
-    client = None
-    try:
-        from pymongo import MongoClient
-
-        client = MongoClient(
-            host=settings.UNIFI_MONGO_HOST,
-            username=settings.UNIFI_MONGO_USER,
-            password=settings.UNIFI_MONGO_PASS,
-            authSource='admin',
-            serverSelectionTimeoutMS=2000,
-            connectTimeoutMS=2000,
-            socketTimeoutMS=2000,
-        )
-        docs = client['unifi']['device'].find({}, {'ip': 1, 'name': 1, '_id': 0})
-        return {d['ip']: d['name'] for d in docs if d.get('ip') and d.get('name')}
-    except Exception:
-        logger.warning('Nepodarilo sa načítať názvy AP z UniFi', exc_info=True)
-        return {}
-    finally:
-        if client is not None:
-            client.close()
 
 
 def _session_display_names(sessions) -> dict:

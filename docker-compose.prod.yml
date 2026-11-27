@@ -5,6 +5,9 @@ x-backend-env: &backend-env
   DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres/${POSTGRES_DB}
   REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
   LDAP_SERVER_URI: ldap://openldap
+  UNIFI_API_URL: ${UNIFI_API_URL:-}
+  UNIFI_API_KEY: ${UNIFI_API_KEY:-}
+  UNIFI_SITE: ${UNIFI_SITE:-default}
   LDAP_BASE_DN: ${LDAP_BASE_DN}
   LDAP_BIND_DN: cn=admin,${LDAP_BASE_DN}
   LDAP_BIND_PASSWORD: ${LDAP_ADMIN_PASSWORD}
@@ -151,49 +154,6 @@ services:
     volumes:
       - ./nginx/nginx.prod.conf:/etc/nginx/nginx.conf:ro
       - /etc/letsencrypt:/etc/letsencrypt:ro
-
-  # ── UniFi Controller ──────────────────────────────────────────────────────────
-
-  unifi-db:
-    image: mongo:7
-    restart: always
-    volumes:
-      - ./data/unifi-db:/data/db
-      - ./scripts/unifi-mongo-init.js:/docker-entrypoint-initdb.d/init.js:ro
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: ${UNIFI_MONGO_USER:-unifi}
-      MONGO_INITDB_ROOT_PASSWORD: ${UNIFI_MONGO_PASS:?Nastav UNIFI_MONGO_PASS v .env}
-      MONGO_INITDB_DATABASE: unifi
-    healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-
-  unifi:
-    image: lscr.io/linuxserver/unifi-network-application:latest
-    restart: always
-    depends_on:
-      unifi-db:
-        condition: service_healthy
-    ports:
-      - "8443:8443"         # Web UI (HTTPS)
-      - "8080:8080"         # AP → controller (nemeniť)
-      - "3478:3478/udp"     # STUN
-      - "10001:10001/udp"   # AP discovery (L2)
-      - "6789:6789"         # Mobile speed test (voliteľné)
-    volumes:
-      - ./data/unifi-config:/config
-    environment:
-      PUID: 1000
-      PGID: 1000
-      TZ: Europe/Bratislava
-      MONGO_USER: ${UNIFI_MONGO_USER:-unifi}
-      MONGO_PASS: ${UNIFI_MONGO_PASS:?Nastav UNIFI_MONGO_PASS v .env}
-      MONGO_HOST: unifi-db
-      MONGO_PORT: 27017
-      MONGO_DBNAME: unifi
-      MONGO_AUTHSOURCE: admin
 
   # ── Certbot ───────────────────────────────────────────────────────────────────
 

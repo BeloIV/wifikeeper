@@ -169,9 +169,9 @@ services:
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY}
       VAPID_CLAIM_EMAIL: ${VAPID_CLAIM_EMAIL}
       PUSH_WEBHOOK_SECRET: ${PUSH_WEBHOOK_SECRET}
-      UNIFI_MONGO_HOST: unifi-db
-      UNIFI_MONGO_USER: ${UNIFI_MONGO_USER}
-      UNIFI_MONGO_PASS: ${UNIFI_MONGO_PASS}
+      UNIFI_API_URL: ${UNIFI_API_URL:-}
+      UNIFI_API_KEY: ${UNIFI_API_KEY:-}
+      UNIFI_SITE: ${UNIFI_SITE:-default}
     command: >
       sh -c "python manage.py migrate &&
              python manage.py runserver 0.0.0.0:8000"
@@ -269,47 +269,6 @@ services:
       NEXT_PUBLIC_API_URL: ""
     ports:
       - "3006:3006"
-
-  unifi-db:
-    image: mongo:7
-    restart: unless-stopped
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: ${UNIFI_MONGO_USER:-unifi}
-      MONGO_INITDB_ROOT_PASSWORD: ${UNIFI_MONGO_PASS:?Nastav UNIFI_MONGO_PASS v .env}
-      MONGO_INITDB_DATABASE: unifi
-    volumes:
-      - ./data/unifi-db:/data/db
-      - ./scripts/unifi-mongo-init.js:/docker-entrypoint-initdb.d/init.js:ro
-    healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-
-  unifi:
-    image: lscr.io/linuxserver/unifi-network-application:latest
-    restart: unless-stopped
-    depends_on:
-      unifi-db:
-        condition: service_healthy
-    environment:
-      PUID: 1000
-      PGID: 1000
-      TZ: Europe/Bratislava
-      MONGO_USER: ${UNIFI_MONGO_USER:-unifi}
-      MONGO_PASS: ${UNIFI_MONGO_PASS:?Nastav UNIFI_MONGO_PASS v .env}
-      MONGO_HOST: unifi-db
-      MONGO_PORT: 27017
-      MONGO_DBNAME: unifi
-      MONGO_AUTHSOURCE: admin
-    volumes:
-      - ./data/unifi-config:/config
-    ports:
-      - "8443:8443"       # Web UI (HTTPS)
-      - "8080:8080"       # AP → controller komunikácia (protokolový port, nemeniť)
-      - "3478:3478/udp"   # STUN
-      - "10001:10001/udp" # AP discovery (L2)
-      - "6789:6789"       # Mobile speed test (voliteľné)
 
   nginx:
     image: nginx:1.25-alpine

@@ -63,6 +63,8 @@ make prod-migrate     # run migrations in prod backend
 
 ### Services (docker-compose.yml)
 
+The UniFi controller runs on the UCG Ultra gateway (192.168.1.1), not in Docker. The old self-hosted controller lives only in the opt-in `docker-compose.unifi.yml`.
+
 | Service | Role |
 |---------|------|
 | `postgres` | Django models + FreeRADIUS `radreply`/accounting |
@@ -74,7 +76,6 @@ make prod-migrate     # run migrations in prod backend
 | `celery-beat` | Scheduled tasks (expire temp keys every 5 min) |
 | `frontend` | Next.js 14 dev server on port 3006 |
 | `nginx` | Reverse proxy; terminates TLS; routes `/api/` → backend, rest → frontend |
-| `unifi` + `unifi-db` | UniFi controller with MongoDB (optional) |
 
 ### Backend Django Apps (`backend/apps/`)
 
@@ -122,6 +123,7 @@ Uses SWR for data fetching, Radix UI primitives, TailwindCSS. API calls go to `/
 | `LDAP_ADMIN_PASSWORD` / `LDAP_READONLY_PASSWORD` | OpenLDAP credentials |
 | `RADIUS_SECRET` | FreeRADIUS ↔ UniFi shared secret |
 | `BREVO_SMTP_USER` / `BREVO_SMTP_KEY` | Email via Brevo SMTP relay |
+| `UNIFI_API_URL` / `UNIFI_API_KEY` / `UNIFI_SITE` | UniFi Network API on the UCG Ultra console — device/AP names (`apps/sessions/unifi_client.py`) |
 
 Generate `FIELD_ENCRYPTION_KEY` with:
 ```bash
